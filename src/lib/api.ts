@@ -9,6 +9,62 @@ export type AuthUser = {
   full_name: string
 }
 
+export type AlertFrequency = 'daily' | 'weekly'
+
+export type PersonalAlert = {
+  id: number
+  user_id: number | string
+  name: string
+  query: string
+  locations: string[]
+  sources: string[]
+  frequency: AlertFrequency
+  is_active: boolean
+  next_run_at: string | null
+  last_run_at: string | null
+  last_error: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type AlertMatch = {
+  id: number
+  alert_id: number
+  source: string
+  source_job_id: string | number
+  title: string
+  company: string
+  location: string
+  url: string
+  job_data?: Partial<Job> | null
+  matched_at: string
+  emailed_at: string | null
+}
+
+export type AlertMatchesResponse = {
+  items: AlertMatch[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export type CreateAlertInput = {
+  name: string
+  query: string
+  locations: string[]
+  sources: string[]
+  frequency: AlertFrequency
+}
+
+export type UpdateAlertInput = {
+  name?: string
+  query?: string
+  locations?: string[]
+  sources?: string[]
+  frequency?: AlertFrequency
+  is_active?: boolean
+}
+
 export class ApiError extends Error {
   status: number
 
@@ -199,6 +255,8 @@ export async function getScheduledJobs(params: {
   q?: string
   location?: string
   source?: string
+  date_from?: string
+  date_to?: string
   limit?: number
   offset?: number
 }) {
@@ -284,4 +342,62 @@ export async function deleteSavedJob(id: number): Promise<void> {
   await request<void>(`/api/saved-jobs/${id}`, {
     method: 'DELETE',
   })
+}
+
+// ---------------------------------------------------------------------
+// Personal scheduled alerts
+// ---------------------------------------------------------------------
+
+export async function getPersonalAlerts(): Promise<PersonalAlert[]> {
+  const result = await request<{ items: PersonalAlert[] }>('/api/alerts')
+  return result.items ?? []
+}
+
+export async function createPersonalAlert(
+  input: CreateAlertInput,
+): Promise<PersonalAlert> {
+  return request<PersonalAlert>('/api/alerts', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function updatePersonalAlert(
+  id: number,
+  input: UpdateAlertInput,
+): Promise<PersonalAlert> {
+  return request<PersonalAlert>(`/api/alerts/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function deletePersonalAlert(id: number): Promise<void> {
+  await request<void>(`/api/alerts/${id}`, {
+    method: 'DELETE',
+  })
+}
+
+export async function getAlertMatches(
+  alertId: number,
+  params: {
+    limit?: number
+    offset?: number
+  } = {},
+): Promise<AlertMatchesResponse> {
+  const query = new URLSearchParams()
+
+  if (params.limit !== undefined) {
+    query.set('limit', String(params.limit))
+  }
+
+  if (params.offset !== undefined) {
+    query.set('offset', String(params.offset))
+  }
+
+  const suffix = query.toString() ? `?${query.toString()}` : ''
+
+  return request<AlertMatchesResponse>(
+    `/api/alerts/${alertId}/matches${suffix}`,
+  )
 }

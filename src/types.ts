@@ -65,3 +65,4 @@ export type ExtractionPreview = {
   extraction_succeeded: boolean
   missing_fields: string[]
 }
+
