@@ -32,7 +32,7 @@ export default function Discover() {
       const keys = new Set<string>()
       const ids = new Map<string, number>()
       items.forEach(job => {
-        const key = `${job.source}:${job.source_job_id || job.url}`
+        const key = `${job.source}:${job.original_url || job.url}`
         keys.add(key); ids.set(key, job.id)
       })
       setSavedKeys(keys); setSavedIds(ids)
@@ -66,15 +66,15 @@ export default function Discover() {
 
   async function handleSave(job: Job) {
     const result = await saveJob(job)
-    const key = `${job.source}:${job.source_job_id || job.url}`
+    const key = `${job.source}:${job.original_url || job.url}`
     setSavedKeys(previous => new Set(previous).add(key))
-    if (result.item && 'id' in result.item && typeof result.item.id === 'number') {
-      setSavedIds(previous => new Map(previous).set(key, result.item.id as number))
+    if (typeof result.id === 'number') {
+      setSavedIds(previous => new Map(previous).set(key, result.id))
     }
   }
 
   async function handleRemove(job: Job) {
-    const key = `${job.source}:${job.source_job_id || job.url}`
+    const key = `${job.source}:${job.original_url || job.url}`
     const id = savedIds.get(key)
     if (!id) return
     await deleteSavedJob(id)

@@ -1,4 +1,4 @@
-import type { Job, SearchResponse } from '../types'
+import type { ExtractionPreview, Job, SavedJobFields, SearchResponse } from '../types'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
 
@@ -33,7 +33,20 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(detail)
   }
 
+  if (response.status === 204) return undefined as T
+  const contentType = response.headers.get('content-type') || ''
+  if (!contentType.includes('application/json')) return undefined as T
   return response.json() as Promise<T>
+}
+
+function normalizeSavedJob<T extends Partial<Job> & { original_url?: string; application_url?: string }>(job: T): T & Job {
+  return {
+    ...job,
+    url: job.original_url || job.url || job.application_url || '',
+    original_url: job.original_url || job.url || '',
+    application_url: job.application_url || job.original_url || job.url || '',
+    saved_snapshot: true,
+  } as T & Job
 }
 
 export async function searchJobs(input: {
@@ -69,25 +82,52 @@ export async function getScheduledJobs(params: {
   )
 }
 
-export async function getSavedJobs() {
+export async function getSavedJobs(): Promise<(Job & { id: number })[]> {
   const result = await request<{ items: (Job & { id: number })[] }>('/api/saved-jobs')
-  return result.items ?? []
+  return (result.items ?? []).map(item => normalizeSavedJob(item))
 }
 
-export async function saveJob(job: Job) {
-  return request<{ saved: boolean; item: Job }>('/api/saved-jobs', {
+export async function getSavedJob(id: number): Promise<Job & { id: number }> {
+  const result = await request<Job & { id: number; original_url?: string; application_url?: string }>(`/api/saved-jobs/${id}`)
+  return normalizeSavedJob(result)
+}
+
+export async function extractJobFromUrl(url: string): Promise<ExtractionPreview> {
+  return request<ExtractionPreview>('/api/saved-jobs/extract', {
     method: 'POST',
-    body: JSON.stringify({
-      source: job.source,
-      source_job_id: job.source_job_id || job.url,
-      company: job.company,
-      title: job.title,
-      location: job.location || '',
-      url: job.url,
-    }),
+    body: JSON.stringify({ url }),
   })
 }
 
-export async function deleteSavedJob(id: number) {
-  return request<{ deleted: boolean }>(`/api/saved-jobs/${id}`, { method: 'DELETE' })
+export async function saveJob(job: Job | SavedJobFields): Promise<Job & { id: number }> {
+  const sourceJobId = 'id' in job && typeof job.id === 'number' ? job.id : undefined
+  const originalUrl = job.original_url || job.url || ''
+  const payload = {
+    title: job.title,
+    company: job.company,
+    location: job.location || '',
+    description: job.description || '',
+    responsibilities: job.responsibilities || '',
+    qualifications: job.qualifications || '',
+    skills: job.skills || '',
+    experience_requirements: job.experience_requirements || '',
+    education_requirements: job.education_requirements || '',
+    employment_type: job.employment_type || '',
+    work_arrangement: job.work_arrangement || '',
+    salary: job.salary || '',
+    original_url: originalUrl,
+    application_url: job.application_url || job.latest_url || job.url || originalUrl,
+    source: job.source || 'manual',
+    missing_fields: (job as SavedJobFields).missing_fields || [],
+    ...(sourceJobId !== undefined ? { source_job_id: sourceJobId } : {}),
+  }
+  const result = await request<Job & { id: number }>('/api/saved-jobs', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  return normalizeSavedJob(result)
+}
+
+export async function deleteSavedJob(id: number): Promise<void> {
+  await request<void>(`/api/saved-jobs/${id}`, { method: 'DELETE' })
 }

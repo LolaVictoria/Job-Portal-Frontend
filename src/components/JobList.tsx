@@ -21,11 +21,11 @@ export default function JobList({
   return (
     <div className="job-list">
       {jobs.map((job, index) => {
-        const key = `${job.source}:${job.source_job_id || job.url || index}`
+        const key = `${job.source}:${job.original_url || job.url || index}`
         const isSaved = savedKeys.has(key)
         return (
           <JobCard
-            key={key}
+            key={job.id ?? key}
             job={job}
             saved={isSaved}
             onSave={onSave}
