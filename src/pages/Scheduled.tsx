@@ -9,14 +9,27 @@ import {
   deleteSavedJob,
 } from '../lib/api'
 
+import type { AlertSeniority } from '../lib/api'
 import type { Job } from '../types'
-import JobList from '../components/JobList'
 
-type SavedJob = Job & { id: number }
+import JobList from '../components/JobList'
+import TagInput from '../components/ui/TagInput'
 
 function jobKey(job: Job) {
   return `${job.source}:${job.original_url || job.url}`
 }
+
+const SENIORITY_OPTIONS: { value: AlertSeniority; label: string }[] = [
+  { value: 'all', label: 'All seniority levels' },
+  { value: 'internship', label: 'Internship' },
+  { value: 'entry', label: 'Entry level' },
+  { value: 'junior', label: 'Junior' },
+  { value: 'mid', label: 'Mid-level' },
+  { value: 'senior', label: 'Senior' },
+  { value: 'lead', label: 'Lead / Principal' },
+  { value: 'manager', label: 'Manager' },
+  { value: 'director', label: 'Director' },
+]
 
 export default function Scheduled() {
   const [jobs, setJobs] = useState<Job[]>([])
@@ -24,8 +37,12 @@ export default function Scheduled() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [offset, setOffset] = useState(0)
+
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+
+  const [seniority, setSeniority] = useState<AlertSeniority>('all')
+  const [excludeKeywords, setExcludeKeywords] = useState<string[]>([])
 
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set())
   const [savedIds, setSavedIds] = useState<Map<string, number>>(new Map())
@@ -43,6 +60,8 @@ export default function Scheduled() {
         offset: nextOffset,
         date_from: dateFrom || undefined,
         date_to: dateTo || undefined,
+        seniority,
+        exclude_keywords: excludeKeywords,
       })
 
       setJobs(result.items)
@@ -123,19 +142,21 @@ export default function Scheduled() {
     })
   }
 
-  function applyDateFilter() {
-    void load(0)
-  }
-
-  function clearDateFilter() {
+  function clearFilters() {
     setDateFrom('')
     setDateTo('')
-    setOffset(0)
+    setSeniority('all')
+    setExcludeKeywords([])
 
+    setOffset(0)
     setLoading(true)
     setError('')
 
-    getScheduledJobs({ limit, offset: 0 })
+    getScheduledJobs({
+      limit,
+      offset: 0,
+      seniority: 'all',
+    })
       .then(result => {
         setJobs(result.items)
         setTotal(result.total)
@@ -154,8 +175,6 @@ export default function Scheduled() {
     <div className="grid gap-[30px]">
       <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-end">
         <div>
-         
-
           <h1 className="mt-[10px] mb-[7px] font-[Manrope] text-[29px] font-bold tracking-[-1.7px] text-[#1c2c29] sm:text-[36px]">
             Job alerts.
           </h1>
@@ -195,44 +214,80 @@ export default function Scheduled() {
           </span>
         </div>
 
-        <div className="mb-4 flex flex-col gap-3 rounded-[11px] border border-[#e6ebe6] bg-white p-4 sm:flex-row sm:items-end">
-          <label className="grid flex-1 gap-2 text-[9px] font-bold tracking-[1px] text-[#7d8c85]">
-            DATE FROM
-            <input
-              type="date"
-              value={dateFrom}
-              max={dateTo || undefined}
-              onChange={event => setDateFrom(event.target.value)}
-              className="h-[40px] w-full rounded-[7px] border border-[#e2e8e3] bg-white px-3 text-[11px] text-[#34443e] outline-none focus:border-[#8bbca8] focus:ring-[3px] focus:ring-[#edf6f0]"
-            />
+        <div className="mb-4 grid gap-4 rounded-[11px] border border-[#e6ebe6] bg-white p-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-2 text-[9px] font-bold tracking-[1px] text-[#7d8c85]">
+              DATE FROM
+              <input
+                type="date"
+                value={dateFrom}
+                max={dateTo || undefined}
+                onChange={event => setDateFrom(event.target.value)}
+                className="h-[40px] w-full rounded-[7px] border border-[#e2e8e3] bg-white px-3 text-[11px] text-[#34443e] outline-none focus:border-[#8bbca8] focus:ring-[3px] focus:ring-[#edf6f0]"
+              />
+            </label>
+
+            <label className="grid gap-2 text-[9px] font-bold tracking-[1px] text-[#7d8c85]">
+              DATE TO
+              <input
+                type="date"
+                value={dateTo}
+                min={dateFrom || undefined}
+                onChange={event => setDateTo(event.target.value)}
+                className="h-[40px] w-full rounded-[7px] border border-[#e2e8e3] bg-white px-3 text-[11px] text-[#34443e] outline-none focus:border-[#8bbca8] focus:ring-[3px] focus:ring-[#edf6f0]"
+              />
+            </label>
+          </div>
+
+          <label className="grid gap-2 text-[9px] font-bold tracking-[1px] text-[#7d8c85]">
+            SENIORITY
+            <select
+              value={seniority}
+              onChange={event =>
+                setSeniority(event.target.value as AlertSeniority)
+              }
+              className="h-[40px] w-full rounded-[7px] border border-[#e2e8e3] bg-white px-3 text-[11px] font-medium text-[#34443e] outline-none focus:border-[#8bbca8] focus:ring-[3px] focus:ring-[#edf6f0]"
+            >
+              {SENIORITY_OPTIONS.map(option => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </label>
 
-          <label className="grid flex-1 gap-2 text-[9px] font-bold tracking-[1px] text-[#7d8c85]">
-            DATE TO
-            <input
-              type="date"
-              value={dateTo}
-              min={dateFrom || undefined}
-              onChange={event => setDateTo(event.target.value)}
-              className="h-[40px] w-full rounded-[7px] border border-[#e2e8e3] bg-white px-3 text-[11px] text-[#34443e] outline-none focus:border-[#8bbca8] focus:ring-[3px] focus:ring-[#edf6f0]"
+          <div className="grid gap-2">
+            <TagInput
+              label="EXCLUDE KEYWORDS"
+              value={excludeKeywords}
+              onChange={setExcludeKeywords}
+              maxItems={20}
+              placeholder="Type a keyword and press Enter"
+              hint="Jobs containing any of these keywords will be excluded from your feed."
             />
-          </label>
+          </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 border-t border-[#edf0ed] pt-3 sm:flex-row sm:justify-end">
             <button
-              onClick={applyDateFilter}
+              onClick={() => void load(0)}
               disabled={loading}
               className="min-h-[40px] flex-1 rounded-[7px] border border-[#167a67] bg-[#167a67] px-4 text-[10px] font-semibold text-white transition hover:bg-[#105f51] disabled:opacity-65 sm:flex-none"
             >
-              Apply
+              Apply filters
             </button>
 
             <button
-              onClick={clearDateFilter}
-              disabled={loading || (!dateFrom && !dateTo)}
+              onClick={clearFilters}
+              disabled={
+                loading ||
+                (!dateFrom &&
+                  !dateTo &&
+                  seniority === 'all' &&
+                  excludeKeywords.length === 0)
+              }
               className="min-h-[40px] rounded-[7px] border border-[#e1e8e2] bg-white px-4 text-[10px] font-semibold text-[#52635b] hover:border-[#b9d5c5] disabled:opacity-40"
             >
-              Clear
+              Clear filters
             </button>
           </div>
         </div>

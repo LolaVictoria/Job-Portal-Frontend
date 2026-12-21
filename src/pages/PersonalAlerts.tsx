@@ -1,5 +1,5 @@
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from "react";
 import {
   BellRing,
   Plus,
@@ -9,7 +9,6 @@ import {
   ChevronDown,
   ChevronUp,
   BriefcaseBusiness,
-  MapPin,
   Clock3,
   LoaderCircle,
   Bookmark,
@@ -17,7 +16,7 @@ import {
   ChevronRight,
   AlertCircle,
   CheckCircle2,
-} from 'lucide-react'
+} from "lucide-react";
 import {
   getPersonalAlerts,
   createPersonalAlert,
@@ -28,244 +27,268 @@ import {
   type PersonalAlert,
   type AlertMatch,
   type AlertFrequency,
-} from '../lib/api'
-import type { Job } from '../types'
+  type AlertSeniority,
+} from "../lib/api";
+import type { Job } from "../types";
+import TagInput from "../components/ui/TagInput";
 
 const SOURCES = [
-  { value: 'workday', label: 'Workday' },
-  { value: 'greenhouse', label: 'Greenhouse' },
-  { value: 'lever', label: 'Lever' },
-  { value: 'ashby', label: 'Ashby' },
-  { value: 'workable', label: 'Workable' },
-  { value: 'recruitee', label: 'Recruitee' },
-  { value: 'personio', label: 'Personio' },
-  { value: 'rippling', label: 'Rippling' },
-  { value: 'hiretik', label: 'HireTik' },
-]
+  { value: "workday", label: "Workday" },
+  { value: "greenhouse", label: "Greenhouse" },
+  { value: "lever", label: "Lever" },
+  { value: "ashby", label: "Ashby" },
+  { value: "workable", label: "Workable" },
+  { value: "recruitee", label: "Recruitee" },
+  { value: "personio", label: "Personio" },
+  { value: "rippling", label: "Rippling" },
+  { value: "hiretik", label: "HireTik" },
+];
 
-const PAGE_SIZE = 25
+const SENIORITY_OPTIONS: { value: AlertSeniority; label: string }[] = [
+  { value: "all", label: "All levels" },
+  { value: "internship", label: "Internship" },
+  { value: "entry", label: "Entry level" },
+  { value: "junior", label: "Junior" },
+  { value: "mid", label: "Mid level" },
+  { value: "senior", label: "Senior" },
+  { value: "lead", label: "Lead / Principal" },
+  { value: "manager", label: "Manager" },
+  { value: "director", label: "Director" },
+];
+
+const PAGE_SIZE = 25;
 
 function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
+  return error instanceof Error
+    ? error.message
+    : "Something went wrong. Please try again.";
 }
 
 function formatDate(value: string | null) {
-  if (!value) return 'Not yet'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return 'Not available'
-  return date.toLocaleString()
+  if (!value) return "Not yet";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not available";
+  return date.toLocaleString();
 }
 
 function sourceLabel(value: string) {
-  return SOURCES.find((source) => source.value === value)?.label ?? value
+  return SOURCES.find((source) => source.value === value)?.label ?? value;
+}
+
+function seniorityLabel(value?: AlertSeniority) {
+  return (
+    SENIORITY_OPTIONS.find((option) => option.value === value)?.label ??
+    "All levels"
+  );
 }
 
 export default function PersonalAlerts() {
-  const [alerts, setAlerts] = useState<PersonalAlert[]>([])
-  const [loading, setLoading] = useState(true)
-  const [submitting, setSubmitting] = useState(false)
-  const [pageError, setPageError] = useState('')
-  const [successMessage, setSuccessMessage] = useState('')
+  const [alerts, setAlerts] = useState<PersonalAlert[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [pageError, setPageError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
-  const [name, setName] = useState('')
-  const [query, setQuery] = useState('')
-  const [locations, setLocations] = useState('')
-  const [frequency, setFrequency] = useState<AlertFrequency>('daily')
+  const [name, setName] = useState("");
+  const [query, setQuery] = useState("");
+  const [locations, setLocations] = useState<string[]>([]);
+  const [jobTitles, setJobTitles] = useState<string[]>([]);
+  const [seniority, setSeniority] = useState<AlertSeniority>("all");
+  const [includeKeywords, setIncludeKeywords] = useState<string[]>([]);
+  const [excludeKeywords, setExcludeKeywords] = useState<string[]>([]);
+  const [frequency, setFrequency] = useState<AlertFrequency>("daily");
   const [selectedSources, setSelectedSources] = useState<string[]>(
     SOURCES.map((source) => source.value),
-  )
+  );
 
-  const [expandedAlertId, setExpandedAlertId] = useState<number | null>(null)
-  const [matchesByAlert, setMatchesByAlert] = useState<Record<number, AlertMatch[]>>({})
-  const [matchTotals, setMatchTotals] = useState<Record<number, number>>({})
-  const [matchOffsets, setMatchOffsets] = useState<Record<number, number>>({})
-  const [loadingMatchesId, setLoadingMatchesId] = useState<number | null>(null)
+  const [expandedAlertId, setExpandedAlertId] = useState<number | null>(null);
+  const [matchesByAlert, setMatchesByAlert] = useState<
+    Record<number, AlertMatch[]>
+  >({});
+  const [matchTotals, setMatchTotals] = useState<Record<number, number>>({});
+  const [matchOffsets, setMatchOffsets] = useState<Record<number, number>>({});
+  const [loadingMatchesId, setLoadingMatchesId] = useState<number | null>(null);
 
-  const [updatingAlertId, setUpdatingAlertId] = useState<number | null>(null)
-  const [deletingAlertId, setDeletingAlertId] = useState<number | null>(null)
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
+  const [updatingAlertId, setUpdatingAlertId] = useState<number | null>(null);
+  const [deletingAlertId, setDeletingAlertId] = useState<number | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
-  const [savingMatchId, setSavingMatchId] = useState<number | null>(null)
-  const [savedMatchIds, setSavedMatchIds] = useState<number[]>([])
-  const [matchError, setMatchError] = useState('')
+  const [savingMatchId, setSavingMatchId] = useState<number | null>(null);
+  const [savedMatchIds, setSavedMatchIds] = useState<number[]>([]);
+  const [matchError, setMatchError] = useState("");
 
   async function loadAlerts() {
-    setLoading(true)
-    setPageError('')
+    setLoading(true);
+    setPageError("");
     try {
-      const result = await getPersonalAlerts()
-      setAlerts(result)
+      const result = await getPersonalAlerts();
+      setAlerts(result);
     } catch (error) {
-      setPageError(errorMessage(error))
+      setPageError(errorMessage(error));
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
   }
 
   useEffect(() => {
-    void loadAlerts()
-  }, [])
+    void loadAlerts();
+  }, []);
 
   function toggleSource(source: string) {
     setSelectedSources((current) =>
       current.includes(source)
         ? current.filter((item) => item !== source)
         : [...current, source],
-    )
+    );
   }
 
   async function handleCreateAlert(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setPageError('')
-    setSuccessMessage('')
-
-    const locationList = locations
-      .split(',')
-      .map((location) => location.trim())
-      .filter(Boolean)
+    event.preventDefault();
+    setPageError("");
+    setSuccessMessage("");
 
     if (selectedSources.length === 0) {
-      setPageError('Select at least one job source.')
-      return
+      setPageError("Select at least one job source.");
+      return;
     }
 
-    if (locationList.length > 10) {
-      setPageError('You can add up to 10 locations.')
-      return
-    }
+    setSubmitting(true);
 
-    setSubmitting(true)
     try {
       const created = await createPersonalAlert({
         name: name.trim(),
         query: query.trim(),
-        locations: locationList,
+        locations,
+        job_titles: jobTitles,
+        seniority,
+        include_keywords: includeKeywords,
+        exclude_keywords: excludeKeywords,
         sources: selectedSources,
         frequency,
-      })
+      });
 
-      setAlerts((current) => [created, ...current])
-      setName('')
-      setQuery('')
-      setLocations('')
-      setFrequency('daily')
-      setSelectedSources(SOURCES.map((source) => source.value))
-      setSuccessMessage('Your personal alert has been created.')
+      setAlerts((current) => [created, ...current]);
+      setName("");
+      setQuery("");
+      setLocations([]);
+      setJobTitles([]);
+      setSeniority("all");
+      setIncludeKeywords([]);
+      setExcludeKeywords([]);
+      setFrequency("daily");
+      setSelectedSources(SOURCES.map((source) => source.value));
+      setSuccessMessage("Your personal alert has been created.");
     } catch (error) {
-      setPageError(errorMessage(error))
+      setPageError(errorMessage(error));
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
   }
 
   async function toggleAlert(alert: PersonalAlert) {
-    setPageError('')
-    setUpdatingAlertId(alert.id)
+    setPageError("");
+    setUpdatingAlertId(alert.id);
     try {
       const updated = await updatePersonalAlert(alert.id, {
         is_active: !alert.is_active,
-      })
+      });
       setAlerts((current) =>
         current.map((item) => (item.id === alert.id ? updated : item)),
-      )
+      );
     } catch (error) {
-      setPageError(errorMessage(error))
+      setPageError(errorMessage(error));
     } finally {
-      setUpdatingAlertId(null)
+      setUpdatingAlertId(null);
     }
   }
 
   async function handleDeleteAlert(alertId: number) {
-    setPageError('')
-    setDeletingAlertId(alertId)
+    setPageError("");
+    setDeletingAlertId(alertId);
     try {
-      await deletePersonalAlert(alertId)
-      setAlerts((current) => current.filter((alert) => alert.id !== alertId))
-      setConfirmDeleteId(null)
+      await deletePersonalAlert(alertId);
+      setAlerts((current) => current.filter((alert) => alert.id !== alertId));
+      setConfirmDeleteId(null);
 
       if (expandedAlertId === alertId) {
-        setExpandedAlertId(null)
+        setExpandedAlertId(null);
       }
 
-      setSuccessMessage('Alert deleted.')
+      setSuccessMessage("Alert deleted.");
     } catch (error) {
-      setPageError(errorMessage(error))
+      setPageError(errorMessage(error));
     } finally {
-      setDeletingAlertId(null)
+      setDeletingAlertId(null);
     }
   }
 
   async function loadMatches(alertId: number, offset = 0) {
-    setLoadingMatchesId(alertId)
-    setMatchError('')
+    setLoadingMatchesId(alertId);
+    setMatchError("");
     try {
       const result = await getAlertMatches(alertId, {
         limit: PAGE_SIZE,
         offset,
-      })
+      });
       setMatchesByAlert((current) => ({
         ...current,
         [alertId]: result.items,
-      }))
+      }));
       setMatchTotals((current) => ({
         ...current,
         [alertId]: result.total,
-      }))
+      }));
       setMatchOffsets((current) => ({
         ...current,
         [alertId]: result.offset,
-      }))
+      }));
     } catch (error) {
-      setMatchError(errorMessage(error))
+      setMatchError(errorMessage(error));
     } finally {
-      setLoadingMatchesId(null)
+      setLoadingMatchesId(null);
     }
   }
 
   async function toggleMatches(alertId: number) {
     if (expandedAlertId === alertId) {
-      setExpandedAlertId(null)
-      return
+      setExpandedAlertId(null);
+      return;
     }
 
-    setExpandedAlertId(alertId)
+    setExpandedAlertId(alertId);
     if (!matchesByAlert[alertId]) {
-      await loadMatches(alertId)
+      await loadMatches(alertId);
     }
   }
 
   async function handleSaveMatch(match: AlertMatch) {
-    setSavingMatchId(match.id)
-    setMatchError('')
+    setSavingMatchId(match.id);
+    setMatchError("");
 
     try {
-      const data = match.job_data ?? {}
+      const data = match.job_data ?? {};
       const jobToSave = {
         ...data,
-        ...(typeof data.id === 'number' ? { id: data.id } : {}),
-        title: match.title || data.title || '',
-        company: match.company || data.company || '',
-        location: match.location || data.location || '',
-        url: match.url || data.url || '',
-        source: match.source || data.source || 'manual',
-      } as Job
+        ...(typeof data.id === "number" ? { id: data.id } : {}),
+        title: match.title || data.title || "",
+        company: match.company || data.company || "",
+        location: match.location || data.location || "",
+        url: match.url || data.url || "",
+        source: match.source || data.source || "manual",
+      } as Job;
 
-      await saveJob(jobToSave)
-      setSavedMatchIds((current) => [...current, match.id])
+      await saveJob(jobToSave);
+      setSavedMatchIds((current) => [...current, match.id]);
     } catch (error) {
-      setMatchError(errorMessage(error))
+      setMatchError(errorMessage(error));
     } finally {
-      setSavingMatchId(null)
+      setSavingMatchId(null);
     }
   }
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8">
       <div>
-        {/* <div className="mb-2 flex items-center gap-2 text-[#167a67]">
-          <BellRing size={19} />
-          <span className="text-sm font-semibold">Personal job alerts</span>
-        </div> */}
         <h1 className="text-2xl font-bold tracking-tight text-[#202b2b] sm:text-3xl">
           Your job searches, on autopilot
         </h1>
@@ -279,8 +302,8 @@ export default function PersonalAlerts() {
         <div
           className={`flex items-start gap-2 rounded-xl border p-3 text-sm ${
             pageError
-              ? 'border-red-200 bg-red-50 text-red-700'
-              : 'border-green-200 bg-green-50 text-green-700'
+              ? "border-red-200 bg-red-50 text-red-700"
+              : "border-green-200 bg-green-50 text-green-700"
           }`}
         >
           {pageError ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
@@ -294,7 +317,9 @@ export default function PersonalAlerts() {
             <Plus size={21} />
           </div>
           <div>
-            <h2 className="font-semibold text-[#202b2b]">Create a personal alert</h2>
+            <h2 className="font-semibold text-[#202b2b]">
+              Create a personal alert
+            </h2>
             <p className="mt-0.5 text-xs text-gray-500">
               Choose what jobs to search for and how often.
             </p>
@@ -304,7 +329,9 @@ export default function PersonalAlerts() {
         <form onSubmit={handleCreateAlert} className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="space-y-1.5">
-              <span className="text-sm font-medium text-gray-700">Alert name</span>
+              <span className="text-sm font-medium text-gray-700">
+                Alert name
+              </span>
               <input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
@@ -317,7 +344,9 @@ export default function PersonalAlerts() {
             </label>
 
             <label className="space-y-1.5">
-              <span className="text-sm font-medium text-gray-700">Keywords or job title</span>
+              <span className="text-sm font-medium text-gray-700">
+                Keywords or job title
+              </span>
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
@@ -330,40 +359,94 @@ export default function PersonalAlerts() {
             </label>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="space-y-1.5">
-              <span className="flex items-center gap-1.5 text-sm font-medium text-gray-700">
-                <MapPin size={15} /> Locations
-              </span>
-              <input
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-4">
+              <TagInput
+                label="Locations"
                 value={locations}
-                onChange={(event) => setLocations(event.target.value)}
-                placeholder="e.g. Remote, Canada, Germany"
-                className="w-full rounded-xl border border-gray-200 px-3.5 py-3 text-sm outline-none transition focus:border-[#167a67] focus:ring-2 focus:ring-[#167a67]/10"
+                onChange={setLocations}
+                maxItems={10}
+                placeholder="Add a city, country or remote"
+                hint="Add up to 10 locations. Leave blank for any location."
               />
-              <span className="block text-xs text-gray-400">
-                Separate locations with commas. Leave blank for any location.
-              </span>
-            </label>
 
-            <label className="space-y-1.5">
-              <span className="flex items-center gap-1.5 text-sm font-medium text-gray-700">
-                <Clock3 size={15} /> Frequency
-              </span>
-              <select
-                value={frequency}
-                onChange={(event) => setFrequency(event.target.value as AlertFrequency)}
-                className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-[#167a67] focus:ring-2 focus:ring-[#167a67]/10"
-              >
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-              </select>
-            </label>
+              <TagInput
+                label="Job titles"
+                value={jobTitles}
+                onChange={setJobTitles}
+                maxItems={5}
+                placeholder="Add a job title or role"
+                hint="Add up to 5 job titles. You can enter custom titles."
+              />
+            </div>
+
+            <div className="space-y-4">
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium text-gray-700">
+                  Seniority level
+                </span>
+                <select
+                  value={seniority}
+                  onChange={(event) =>
+                    setSeniority(event.target.value as AlertSeniority)
+                  }
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-[#167a67] focus:ring-2 focus:ring-[#167a67]/10"
+                >
+                  {SENIORITY_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <span className="block text-xs text-gray-400">
+                  Choose the experience level you want. All levels is the
+                  default.
+                </span>
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="flex items-center gap-1.5 text-sm font-medium text-gray-700">
+                  <Clock3 size={15} /> Frequency
+                </span>
+                <select
+                  value={frequency}
+                  onChange={(event) =>
+                    setFrequency(event.target.value as AlertFrequency)
+                  }
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-[#167a67] focus:ring-2 focus:ring-[#167a67]/10"
+                >
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <TagInput
+              label="Include keywords"
+              value={includeKeywords}
+              onChange={setIncludeKeywords}
+              maxItems={20}
+              placeholder="e.g. Python, Django, PostgreSQL"
+              hint="Add up to 20. A job must match at least one included keyword. Leave blank for no include restriction."
+            />
+
+            <TagInput
+              label="Exclude keywords"
+              value={excludeKeywords}
+              onChange={setExcludeKeywords}
+              maxItems={20}
+              placeholder="e.g. unpaid, volunteer, internship"
+              hint="Add up to 20. Jobs containing any excluded keyword will be removed."
+            />
           </div>
 
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-sm font-medium text-gray-700">Job sources</span>
+              <span className="text-sm font-medium text-gray-700">
+                Job sources
+              </span>
               <span className="text-xs text-gray-400">
                 {selectedSources.length} selected
               </span>
@@ -397,7 +480,7 @@ export default function PersonalAlerts() {
               ) : (
                 <Plus size={17} />
               )}
-              {submitting ? 'Creating alert...' : 'Create alert'}
+              {submitting ? "Creating alert..." : "Create alert"}
             </button>
           </div>
         </form>
@@ -406,9 +489,12 @@ export default function PersonalAlerts() {
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-[#202b2b]">Your alerts</h2>
+            <h2 className="text-lg font-semibold text-[#202b2b]">
+              Your alerts
+            </h2>
             <p className="mt-1 text-sm text-gray-500">
-              {alerts.length} {alerts.length === 1 ? 'alert' : 'alerts'} configured
+              {alerts.length} {alerts.length === 1 ? "alert" : "alerts"}{" "}
+              configured
             </p>
           </div>
           <button
@@ -430,7 +516,9 @@ export default function PersonalAlerts() {
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#e8f3f0] text-[#167a67]">
               <BellRing size={22} />
             </div>
-            <h3 className="font-semibold text-[#202b2b]">No personal alerts yet</h3>
+            <h3 className="font-semibold text-[#202b2b]">
+              No personal alerts yet
+            </h3>
             <p className="mt-1 text-sm text-gray-500">
               Create your first alert above to start tracking matching jobs.
             </p>
@@ -438,12 +526,12 @@ export default function PersonalAlerts() {
         ) : (
           <div className="space-y-4">
             {alerts.map((alert) => {
-              const isExpanded = expandedAlertId === alert.id
-              const matches = matchesByAlert[alert.id] ?? []
-              const total = matchTotals[alert.id] ?? 0
-              const offset = matchOffsets[alert.id] ?? 0
-              const start = total === 0 ? 0 : offset + 1
-              const end = Math.min(offset + matches.length, total)
+              const isExpanded = expandedAlertId === alert.id;
+              const matches = matchesByAlert[alert.id] ?? [];
+              const total = matchTotals[alert.id] ?? 0;
+              const offset = matchOffsets[alert.id] ?? 0;
+              const start = total === 0 ? 0 : offset + 1;
+              const end = Math.min(offset + matches.length, total);
 
               return (
                 <article
@@ -454,15 +542,17 @@ export default function PersonalAlerts() {
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                       <div className="min-w-0 flex-1">
                         <div className="mb-2 flex flex-wrap items-center gap-2">
-                          <h3 className="font-semibold text-[#202b2b]">{alert.name}</h3>
+                          <h3 className="font-semibold text-[#202b2b]">
+                            {alert.name}
+                          </h3>
                           <span
                             className={`rounded-full px-2.5 py-1 text-xs font-medium ${
                               alert.is_active
-                                ? 'bg-green-50 text-green-700'
-                                : 'bg-gray-100 text-gray-600'
+                                ? "bg-green-50 text-green-700"
+                                : "bg-gray-100 text-gray-600"
                             }`}
                           >
-                            {alert.is_active ? 'Active' : 'Paused'}
+                            {alert.is_active ? "Active" : "Paused"}
                           </span>
                           <span className="rounded-full bg-[#e8f3f0] px-2.5 py-1 text-xs font-medium capitalize text-[#167a67]">
                             {alert.frequency}
@@ -470,14 +560,46 @@ export default function PersonalAlerts() {
                         </div>
 
                         <p className="text-sm text-gray-600">
-                          <span className="font-medium text-gray-800">Search:</span>{' '}
+                          <span className="font-medium text-gray-800">
+                            Search:
+                          </span>{" "}
                           {alert.query}
                         </p>
 
-                        {alert.locations.length > 0 && (
+                        {alert.locations?.length > 0 && (
                           <p className="mt-1 flex items-center gap-1.5 text-sm text-gray-500">
-                            <MapPin size={14} />
-                            {alert.locations.join(', ')}
+                            {alert.locations.join(", ")}
+                          </p>
+                        )}
+
+                        {alert.job_titles?.length > 0 && (
+                          <p className="mt-1 flex items-center gap-1.5 text-sm text-gray-500">
+                            <BriefcaseBusiness size={14} />
+                            {alert.job_titles.join(", ")}
+                          </p>
+                        )}
+
+                        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                          <span className="rounded-md bg-blue-50 px-2 py-1 font-medium text-blue-700">
+                            {seniorityLabel(alert.seniority)}
+                          </span>
+                        </div>
+
+                        {alert.include_keywords?.length > 0 && (
+                          <p className="mt-2 text-xs text-gray-500">
+                            <span className="font-medium text-gray-700">
+                              Include:
+                            </span>{" "}
+                            {alert.include_keywords.join(", ")}
+                          </p>
+                        )}
+
+                        {alert.exclude_keywords?.length > 0 && (
+                          <p className="mt-1 text-xs text-gray-500">
+                            <span className="font-medium text-gray-700">
+                              Exclude:
+                            </span>{" "}
+                            {alert.exclude_keywords.join(", ")}
                           </p>
                         )}
 
@@ -499,7 +621,10 @@ export default function PersonalAlerts() {
 
                         {alert.last_error && (
                           <p className="mt-2 flex items-start gap-1.5 text-xs text-red-600">
-                            <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                            <AlertCircle
+                              size={14}
+                              className="mt-0.5 shrink-0"
+                            />
                             {alert.last_error}
                           </p>
                         )}
@@ -519,7 +644,7 @@ export default function PersonalAlerts() {
                           ) : (
                             <Play size={14} />
                           )}
-                          {alert.is_active ? 'Pause' : 'Resume'}
+                          {alert.is_active ? "Pause" : "Resume"}
                         </button>
 
                         <button
@@ -566,7 +691,9 @@ export default function PersonalAlerts() {
                             disabled={deletingAlertId === alert.id}
                             className="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
                           >
-                            {deletingAlertId === alert.id ? 'Deleting...' : 'Confirm delete'}
+                            {deletingAlertId === alert.id
+                              ? "Deleting..."
+                              : "Confirm delete"}
                           </button>
                         </div>
                       </div>
@@ -577,7 +704,9 @@ export default function PersonalAlerts() {
                     <div className="border-t border-gray-100 bg-gray-50/60 p-5">
                       <div className="mb-4 flex items-center justify-between">
                         <div>
-                          <h4 className="font-semibold text-[#202b2b]">Matching jobs</h4>
+                          <h4 className="font-semibold text-[#202b2b]">
+                            Matching jobs
+                          </h4>
                           <p className="mt-1 text-xs text-gray-500">
                             Jobs found by this recurring search.
                           </p>
@@ -599,17 +728,21 @@ export default function PersonalAlerts() {
 
                       {loadingMatchesId === alert.id ? (
                         <div className="flex items-center justify-center py-8 text-sm text-gray-500">
-                          <LoaderCircle size={17} className="mr-2 animate-spin" />
+                          <LoaderCircle
+                            size={17}
+                            className="mr-2 animate-spin"
+                          />
                           Loading matches...
                         </div>
                       ) : matches.length === 0 ? (
                         <div className="rounded-xl border border-dashed border-gray-200 bg-white py-8 text-center text-sm text-gray-500">
-                          No matches yet. New matches will appear after this alert runs.
+                          No matches yet. New matches will appear after this
+                          alert runs.
                         </div>
                       ) : (
                         <div className="space-y-3">
                           {matches.map((match) => {
-                            const isSaved = savedMatchIds.includes(match.id)
+                            const isSaved = savedMatchIds.includes(match.id);
 
                             return (
                               <div
@@ -624,8 +757,8 @@ export default function PersonalAlerts() {
                                     {match.company}
                                   </p>
                                   <p className="mt-1 text-xs text-gray-400">
-                                    {match.location || 'Location not specified'} ·{' '}
-                                    {sourceLabel(match.source)}
+                                    {match.location || "Location not specified"}{" "}
+                                    · {sourceLabel(match.source)}
                                   </p>
                                   <p className="mt-1 text-xs text-gray-400">
                                     Found {formatDate(match.matched_at)}
@@ -645,18 +778,23 @@ export default function PersonalAlerts() {
                                 <button
                                   type="button"
                                   onClick={() => void handleSaveMatch(match)}
-                                  disabled={isSaved || savingMatchId === match.id}
+                                  disabled={
+                                    isSaved || savingMatchId === match.id
+                                  }
                                   className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#cfe4de] px-3 py-2 text-xs font-semibold text-[#167a67] transition hover:bg-[#f0f7f5] disabled:cursor-not-allowed disabled:opacity-60"
                                 >
                                   {savingMatchId === match.id ? (
-                                    <LoaderCircle size={14} className="animate-spin" />
+                                    <LoaderCircle
+                                      size={14}
+                                      className="animate-spin"
+                                    />
                                   ) : (
                                     <Bookmark size={14} />
                                   )}
-                                  {isSaved ? 'Saved' : 'Save job'}
+                                  {isSaved ? "Saved" : "Save job"}
                                 </button>
                               </div>
-                            )
+                            );
                           })}
                         </div>
                       )}
@@ -669,16 +807,28 @@ export default function PersonalAlerts() {
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
-                              onClick={() => void loadMatches(alert.id, Math.max(0, offset - PAGE_SIZE))}
-                              disabled={offset === 0 || loadingMatchesId === alert.id}
+                              onClick={() =>
+                                void loadMatches(
+                                  alert.id,
+                                  Math.max(0, offset - PAGE_SIZE),
+                                )
+                              }
+                              disabled={
+                                offset === 0 || loadingMatchesId === alert.id
+                              }
                               className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 disabled:opacity-40"
                             >
                               <ChevronLeft size={14} /> Previous
                             </button>
                             <button
                               type="button"
-                              onClick={() => void loadMatches(alert.id, offset + PAGE_SIZE)}
-                              disabled={offset + PAGE_SIZE >= total || loadingMatchesId === alert.id}
+                              onClick={() =>
+                                void loadMatches(alert.id, offset + PAGE_SIZE)
+                              }
+                              disabled={
+                                offset + PAGE_SIZE >= total ||
+                                loadingMatchesId === alert.id
+                              }
                               className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 disabled:opacity-40"
                             >
                               Next <ChevronRight size={14} />
@@ -689,11 +839,11 @@ export default function PersonalAlerts() {
                     </div>
                   )}
                 </article>
-              )
+              );
             })}
           </div>
         )}
       </section>
     </div>
-  )
+  );
 }

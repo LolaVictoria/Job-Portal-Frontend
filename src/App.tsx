@@ -242,8 +242,6 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-4">
-            
-
             <div className="relative">
               <button
                 type="button"
