@@ -1,4 +1,4 @@
-
+﻿
 import type {
   ExtractionPreview,
   Job,
@@ -14,7 +14,7 @@ export type AuthUser = {
   full_name: string;
 };
 
-export type AlertFrequency = "daily" | "weekly";
+export type AlertFrequency = "every_4_hours" | "daily" | "weekly";
 
 export type AlertSeniority =
   | "all"
@@ -480,3 +480,4 @@ export async function updateUserJobPreferences(
     body: JSON.stringify(input),
   });
 }
+

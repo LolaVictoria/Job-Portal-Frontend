@@ -1,4 +1,4 @@
-
+﻿
 import { useEffect, useState, type FormEvent } from "react";
 import {
   BellRing,
@@ -616,7 +616,7 @@ export default function PersonalAlerts() {
                             {alert.is_active ? "Active" : "Paused"}
                           </span>
                           <span className="rounded-full bg-[#e8f3f0] px-2.5 py-1 text-xs font-medium capitalize text-[#167a67]">
-                            {alert.frequency}
+                            {alert.frequency === "every_4_hours" ? "Every 4 hours" : alert.frequency === "daily" ? "Daily" : "Weekly"}
                           </span>
                         </div>
 
@@ -819,7 +819,7 @@ export default function PersonalAlerts() {
                                   </p>
                                   <p className="mt-1 text-xs text-gray-400">
                                     {match.location || "Location not specified"}{" "}
-                                    · {sourceLabel(match.source)}
+                                    Â· {sourceLabel(match.source)}
                                   </p>
                                   <p className="mt-1 text-xs text-gray-400">
                                     Found {formatDate(match.matched_at)}
@@ -863,7 +863,7 @@ export default function PersonalAlerts() {
                       {total > PAGE_SIZE && (
                         <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-gray-200 pt-4 sm:flex-row">
                           <p className="text-xs text-gray-500">
-                            Showing {start}–{end} of {total}
+                            Showing {start}â€“{end} of {total}
                           </p>
                           <div className="flex items-center gap-2">
                             <button
@@ -908,3 +908,4 @@ export default function PersonalAlerts() {
     </div>
   );
 }
+
