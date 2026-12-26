@@ -78,33 +78,33 @@ export default function JobCard({
   const isSavedJobCard = Boolean(job.saved_snapshot && job.id && onRemove)
 
   return (
-    <article className="flex min-w-0 flex-col gap-4 rounded-[11px] border border-[#e6ebe6] bg-white p-4 transition hover:border-[#d3e1d6] sm:flex-row sm:items-start sm:gap-[15px] sm:p-[18px]">
-      <div className="flex h-[39px] w-[39px] shrink-0 items-center justify-center rounded-[9px] bg-[#edf5ef] font-[Manrope] text-[12px] font-bold text-[#34745d]">
+    <article className="flex min-w-0 flex-col gap-4 rounded-xl border border-[#e7ebe7] bg-white p-4 transition-colors hover:border-[#d3e1d6] sm:flex-row sm:items-start sm:gap-4 sm:p-5">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#edf5f0] font-[Manrope] text-xs font-bold text-[#34745d]">
         {initials(job.company || 'J')}
       </div>
 
       <div className="min-w-0 flex-1">
-        <div className="mb-[9px] flex flex-wrap items-center gap-x-[10px] gap-y-[6px]">
-          <span className="text-[9px] font-bold tracking-[0.8px] text-[#39775f]">
+        <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="text-[10px] font-bold tracking-[0.08em] text-[#39775f]">
             {sourceName(job.source)}
           </span>
 
           {job.saved_at && (
-            <span className="inline-flex items-center gap-1 text-[10px] text-[#8a9690]">
-              <Clock3 size={12} />
+            <span className="inline-flex items-center gap-1 text-xs text-[#8a9690]">
+              <Clock3 size={13} />
               Saved {new Date(job.saved_at).toLocaleDateString()}
             </span>
           )}
 
           {!job.saved_at && job.created_at && (
-            <span className="inline-flex items-center gap-1 text-[10px] text-[#8a9690]">
-              <Clock3 size={12} />
+            <span className="inline-flex items-center gap-1 text-xs text-[#8a9690]">
+              <Clock3 size={13} />
               Added {new Date(job.created_at).toLocaleDateString()}
             </span>
           )}
 
           {job.saved_snapshot && job.snapshot_complete === false && (
-            <span className="rounded-full border border-[#f0dfb9] bg-[#fff9eb] px-[8px] py-[3px] text-[9px] font-semibold text-[#98733b]">
+            <span className="rounded-full border border-[#f0dfb9] bg-[#fff9eb] px-2.5 py-1 text-[10px] font-semibold text-[#98733b]">
               Incomplete snapshot
             </span>
           )}
@@ -112,14 +112,14 @@ export default function JobCard({
 
         {job.saved_snapshot && job.id ? (
           <Link
-            className="block w-fit max-w-full break-words font-[Manrope] text-[14px] font-bold leading-snug tracking-[-0.3px] text-[#253531] transition hover:text-[#167a67]"
+            className="block w-fit max-w-full break-words font-[Manrope] text-sm font-bold leading-snug tracking-tight text-[#20332e] transition-colors hover:text-[#167a67]"
             to={`/saved/${job.id}`}
           >
             {job.title}
           </Link>
         ) : (
           <a
-            className="block w-fit max-w-full break-words font-[Manrope] text-[14px] font-bold leading-snug tracking-[-0.3px] text-[#253531] transition hover:text-[#167a67]"
+            className="block w-fit max-w-full break-words font-[Manrope] text-sm font-bold leading-snug tracking-tight text-[#20332e] transition-colors hover:text-[#167a67]"
             href={externalUrl || undefined}
             target="_blank"
             rel="noreferrer"
@@ -128,14 +128,14 @@ export default function JobCard({
           </a>
         )}
 
-        <div className="mt-[5px] text-[11px] font-medium text-[#697a72]">
+        <div className="mt-1.5 text-xs font-medium text-[#697a72]">
           {job.company}
         </div>
 
-        <div className="mt-[10px] flex flex-wrap items-center gap-x-[13px] gap-y-[7px] text-[10px] text-[#84918a]">
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#84918a]">
           {job.location && (
-            <span className="inline-flex items-center gap-[4px]">
-              <MapPin size={13} />
+            <span className="inline-flex items-center gap-1">
+              <MapPin size={14} />
               {job.location}
             </span>
           )}
@@ -143,25 +143,28 @@ export default function JobCard({
           {job.employment_type && <span>{job.employment_type}</span>}
 
           {job.snapshot_complete && (
-            <span className="inline-flex items-center gap-[4px]">
-              <FileText size={12} />
+            <span className="inline-flex items-center gap-1">
+              <FileText size={13} />
               Description saved
             </span>
           )}
         </div>
 
         {message && (
-          <div className="mt-[10px] rounded-[6px] border border-[#f1d5d0] bg-[#fff8f6] px-[10px] py-[8px] text-[10px] text-[#a34e42]">
+          <div
+            role="alert"
+            className="mt-3 rounded-lg border border-[#f1d5d0] bg-[#fff8f6] px-3 py-2 text-xs text-[#a34e42]"
+          >
             {message}
           </div>
         )}
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-[7px] sm:justify-end">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
         {(onSave || onRemove) && (
           <button
             type="button"
-            className={`inline-flex h-[32px] w-[32px] items-center justify-center rounded-[7px] border transition disabled:cursor-wait disabled:opacity-50 ${
+            className={`inline-flex size-9 items-center justify-center rounded-lg border transition-colors disabled:cursor-wait disabled:opacity-50 ${
               isSavedJobCard
                 ? 'border-[#f0d4d0] bg-white text-[#bd6258] hover:border-[#dca9a2] hover:bg-[#fff6f4] hover:text-[#a84439]'
                 : saved
@@ -185,23 +188,23 @@ export default function JobCard({
 
         {job.saved_snapshot && job.id && (
           <Link
-            className="inline-flex min-h-[32px] items-center gap-[5px] rounded-[7px] border border-[#e1e8e2] bg-white px-[10px] text-[10px] font-semibold text-[#52635b] transition hover:border-[#b9d5c5] hover:text-[#236d56]"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#e1e8e2] bg-white px-3 text-xs font-semibold text-[#52635b] transition-colors hover:border-[#b9d5c5] hover:text-[#236d56]"
             to={`/saved/${job.id}`}
           >
             View snapshot
-            <FileText size={13} />
+            <FileText size={14} />
           </Link>
         )}
 
         {externalUrl && (
           <a
-            className="inline-flex min-h-[32px] items-center gap-[5px] rounded-[7px] border border-[#e1e8e2] bg-white px-[10px] text-[10px] font-semibold text-[#52635b] transition hover:border-[#b9d5c5] hover:text-[#236d56]"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#e1e8e2] bg-white px-3 text-xs font-semibold text-[#52635b] transition-colors hover:border-[#b9d5c5] hover:text-[#236d56]"
             href={externalUrl}
             target="_blank"
             rel="noreferrer"
           >
             View role
-            <ExternalLink size={13} />
+            <ExternalLink size={14} />
           </a>
         )}
       </div>

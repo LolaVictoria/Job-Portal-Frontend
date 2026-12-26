@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, SlidersHorizontal, ChevronDown } from 'lucide-react'
 
 import {
   getScheduledJobs,
@@ -31,6 +31,12 @@ const SENIORITY_OPTIONS: { value: AlertSeniority; label: string }[] = [
   { value: 'director', label: 'Director' },
 ]
 
+const fieldClassName =
+  'h-[46px] w-full rounded-xl border border-[#e2e8e3] bg-white px-3.5 text-sm text-[#34443e] outline-none transition focus:border-[#8bbca8] focus:ring-[3px] focus:ring-[#edf6f0]'
+
+const labelClassName =
+  'grid gap-2 text-xs font-medium text-[#52635b]'
+
 export default function Scheduled() {
   const [jobs, setJobs] = useState<Job[]>([])
   const [total, setTotal] = useState(0)
@@ -43,11 +49,18 @@ export default function Scheduled() {
 
   const [seniority, setSeniority] = useState<AlertSeniority>('all')
   const [excludeKeywords, setExcludeKeywords] = useState<string[]>([])
+  const [showFilters, setShowFilters] = useState(false)
 
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set())
   const [savedIds, setSavedIds] = useState<Map<string, number>>(new Map())
 
   const limit = 25
+
+  const activeFilterCount =
+    Number(Boolean(dateFrom)) +
+    Number(Boolean(dateTo)) +
+    Number(seniority !== 'all') +
+    Number(excludeKeywords.length > 0)
 
   async function load(nextOffset = 0) {
     setLoading(true)
@@ -142,11 +155,17 @@ export default function Scheduled() {
     })
   }
 
+  function applyFilters() {
+    setShowFilters(false)
+    void load(0)
+  }
+
   function clearFilters() {
     setDateFrom('')
     setDateTo('')
     setSeniority('all')
     setExcludeKeywords([])
+    setShowFilters(false)
 
     setOffset(0)
     setLoading(true)
@@ -180,12 +199,13 @@ export default function Scheduled() {
           </h1>
 
           <p className="text-[13px] leading-relaxed text-[#7d8986]">
-            Roles collected by your six-hour scheduled workflow.
+            Roles collected daily by your scheduled workflow.
           </p>
         </div>
 
         <button
-          className="inline-flex min-h-[36px] items-center justify-center gap-[6px] rounded-[7px] border border-[#e1e8e2] bg-white px-[13px] text-[10px] font-semibold text-[#52635b] transition hover:border-[#b9d5c5] hover:text-[#236d56] disabled:cursor-wait disabled:opacity-65"
+          type="button"
+          className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg border border-[#e1e8e2] bg-white px-4 text-xs font-semibold text-[#52635b] transition hover:border-[#b9d5c5] hover:text-[#236d56] disabled:cursor-wait disabled:opacity-65"
           onClick={() => {
             void load(offset)
             void loadSavedJobs()
@@ -214,92 +234,131 @@ export default function Scheduled() {
           </span>
         </div>
 
-        <div className="mb-4 grid gap-4 rounded-[11px] border border-[#e6ebe6] bg-white p-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-2 text-[9px] font-bold tracking-[1px] text-[#7d8c85]">
-              DATE FROM
-              <input
-                type="date"
-                value={dateFrom}
-                max={dateTo || undefined}
-                onChange={event => setDateFrom(event.target.value)}
-                className="h-[40px] w-full rounded-[7px] border border-[#e2e8e3] bg-white px-3 text-[11px] text-[#34443e] outline-none focus:border-[#8bbca8] focus:ring-[3px] focus:ring-[#edf6f0]"
-              />
-            </label>
+        <div className="mb-4 overflow-hidden rounded-xl border border-[#e6ebe6] bg-white">
+          <button
+            type="button"
+            onClick={() => setShowFilters(value => !value)}
+            aria-expanded={showFilters}
+            className="flex min-h-[58px] w-full items-center justify-between gap-4 px-4 text-left transition hover:bg-[#fbfcfb] sm:px-5"
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#edf5f0] text-[#167a67]">
+                <SlidersHorizontal size={17} />
+              </span>
 
-            <label className="grid gap-2 text-[9px] font-bold tracking-[1px] text-[#7d8c85]">
-              DATE TO
-              <input
-                type="date"
-                value={dateTo}
-                min={dateFrom || undefined}
-                onChange={event => setDateTo(event.target.value)}
-                className="h-[40px] w-full rounded-[7px] border border-[#e2e8e3] bg-white px-3 text-[11px] text-[#34443e] outline-none focus:border-[#8bbca8] focus:ring-[3px] focus:ring-[#edf6f0]"
-              />
-            </label>
-          </div>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-[#34443e]">
+                  Filter jobs
+                </span>
+                <span className="mt-0.5 block text-xs text-[#8a9690]">
+                  Narrow your collected jobs by date, seniority or keywords.
+                </span>
+              </span>
 
-          <label className="grid gap-2 text-[9px] font-bold tracking-[1px] text-[#7d8c85]">
-            SENIORITY
-            <select
-              value={seniority}
-              onChange={event =>
-                setSeniority(event.target.value as AlertSeniority)
-              }
-              className="h-[40px] w-full rounded-[7px] border border-[#e2e8e3] bg-white px-3 text-[11px] font-medium text-[#34443e] outline-none focus:border-[#8bbca8] focus:ring-[3px] focus:ring-[#edf6f0]"
-            >
-              {SENIORITY_OPTIONS.map(option => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              {activeFilterCount > 0 && (
+                <span className="shrink-0 rounded-full bg-[#edf5f0] px-2.5 py-1 text-[11px] font-semibold text-[#167a67]">
+                  {activeFilterCount} active
+                </span>
+              )}
+            </span>
 
-          <div className="grid gap-2">
-            <TagInput
-              label="EXCLUDE KEYWORDS"
-              value={excludeKeywords}
-              onChange={setExcludeKeywords}
-              maxItems={20}
-              placeholder="Type a keyword and press Enter"
-              hint="Jobs containing any of these keywords will be excluded from your feed."
+            <ChevronDown
+              size={18}
+              className={`shrink-0 text-[#84918a] transition-transform ${
+                showFilters ? 'rotate-180' : ''
+              }`}
             />
-          </div>
+          </button>
 
-          <div className="flex flex-col gap-2 border-t border-[#edf0ed] pt-3 sm:flex-row sm:justify-end">
-            <button
-              onClick={() => void load(0)}
-              disabled={loading}
-              className="min-h-[40px] flex-1 rounded-[7px] border border-[#167a67] bg-[#167a67] px-4 text-[10px] font-semibold text-white transition hover:bg-[#105f51] disabled:opacity-65 sm:flex-none"
-            >
-              Apply filters
-            </button>
+          {showFilters && (
+            <div className="grid gap-4 border-t border-[#edf0ed] p-4 sm:p-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className={labelClassName}>
+                  Date from
+                  <input
+                    type="date"
+                    value={dateFrom}
+                    max={dateTo || undefined}
+                    onChange={event => setDateFrom(event.target.value)}
+                    className={fieldClassName}
+                  />
+                </label>
 
-            <button
-              onClick={clearFilters}
-              disabled={
-                loading ||
-                (!dateFrom &&
-                  !dateTo &&
-                  seniority === 'all' &&
-                  excludeKeywords.length === 0)
-              }
-              className="min-h-[40px] rounded-[7px] border border-[#e1e8e2] bg-white px-4 text-[10px] font-semibold text-[#52635b] hover:border-[#b9d5c5] disabled:opacity-40"
-            >
-              Clear filters
-            </button>
-          </div>
+                <label className={labelClassName}>
+                  Date to
+                  <input
+                    type="date"
+                    value={dateTo}
+                    min={dateFrom || undefined}
+                    onChange={event => setDateTo(event.target.value)}
+                    className={fieldClassName}
+                  />
+                </label>
+              </div>
+
+              <label className={labelClassName}>
+                Seniority
+                <select
+                  value={seniority}
+                  onChange={event =>
+                    setSeniority(event.target.value as AlertSeniority)
+                  }
+                  className={fieldClassName}
+                >
+                  {SENIORITY_OPTIONS.map(option => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <TagInput
+                label="Exclude keywords"
+                value={excludeKeywords}
+                onChange={setExcludeKeywords}
+                maxItems={20}
+                placeholder="Type a keyword and press Enter"
+                hint="Jobs containing any of these keywords will be excluded from your feed."
+              />
+
+              <div className="flex flex-col gap-2 border-t border-[#edf0ed] pt-4 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={applyFilters}
+                  disabled={loading}
+                  className="min-h-[46px] flex-1 rounded-xl border border-[#167a67] bg-[#167a67] px-4 text-sm font-semibold text-white transition hover:bg-[#105f51] disabled:cursor-wait disabled:opacity-65 sm:flex-none"
+                >
+                  Apply filters
+                </button>
+
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  disabled={
+                    loading ||
+                    (!dateFrom &&
+                      !dateTo &&
+                      seniority === 'all' &&
+                      excludeKeywords.length === 0)
+                  }
+                  className="min-h-[46px] rounded-xl border border-[#e1e8e2] bg-white px-4 text-sm font-semibold text-[#52635b] transition hover:border-[#b9d5c5] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Clear filters
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {error && (
-          <div className="mb-[13px] rounded-[7px] border border-[#f1d5d0] bg-[#fff8f6] px-[13px] py-[11px] text-[11px] text-[#a34e42]">
+          <div className="mb-[13px] rounded-lg border border-[#f1d5d0] bg-[#fff8f6] px-4 py-3 text-sm text-[#a34e42]">
             {error}
           </div>
         )}
 
         {!loading && !error && (
-          <div className="mb-3 flex items-center justify-between text-[10px] text-[#8a9690]">
+          <div className="mb-3 flex items-center justify-between text-xs text-[#8a9690]">
             <span>
               Showing {total === 0 ? 0 : offset + 1}–{offset + jobs.length} of{' '}
               {total.toLocaleString()} results
@@ -308,10 +367,10 @@ export default function Scheduled() {
         )}
 
         {loading ? (
-          <div className="flex min-h-[172px] flex-col items-center justify-center gap-2 rounded-[11px] border border-dashed border-[#dce5dc] bg-white/60 text-center">
+          <div className="flex min-h-[172px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#dce5dc] bg-white/60 text-center">
             <div className="h-[23px] w-[23px] animate-spin rounded-full border-2 border-[#e2ece4] border-t-[#32836b]" />
 
-            <strong className="font-[Manrope] text-[12px] font-bold text-[#50635a]">
+            <strong className="font-[Manrope] text-xs font-bold text-[#50635a]">
               Loading your alert feed
             </strong>
           </div>
@@ -327,9 +386,10 @@ export default function Scheduled() {
         )}
 
         {!loading && jobs.length > 0 && (
-          <div className="flex justify-center gap-[7px] py-[18px]">
+          <div className="flex justify-center gap-2 py-[18px]">
             <button
-              className="inline-flex min-h-[33px] items-center justify-center rounded-[7px] border border-[#e1e8e2] bg-white px-[14px] text-[10px] font-semibold text-[#52635b] hover:border-[#b9d5c5] hover:text-[#236d56] disabled:cursor-not-allowed disabled:opacity-40"
+              type="button"
+              className="inline-flex min-h-[36px] items-center justify-center rounded-lg border border-[#e1e8e2] bg-white px-4 text-xs font-semibold text-[#52635b] transition hover:border-[#b9d5c5] hover:text-[#236d56] disabled:cursor-not-allowed disabled:opacity-40"
               disabled={offset === 0}
               onClick={() => void load(Math.max(0, offset - limit))}
             >
@@ -337,7 +397,8 @@ export default function Scheduled() {
             </button>
 
             <button
-              className="inline-flex min-h-[33px] items-center justify-center rounded-[7px] border border-[#e1e8e2] bg-white px-[14px] text-[10px] font-semibold text-[#52635b] hover:border-[#b9d5c5] hover:text-[#236d56] disabled:cursor-not-allowed disabled:opacity-40"
+              type="button"
+              className="inline-flex min-h-[36px] items-center justify-center rounded-lg border border-[#e1e8e2] bg-white px-4 text-xs font-semibold text-[#52635b] transition hover:border-[#b9d5c5] hover:text-[#236d56] disabled:cursor-not-allowed disabled:opacity-40"
               disabled={offset + limit >= total}
               onClick={() => void load(offset + limit)}
             >

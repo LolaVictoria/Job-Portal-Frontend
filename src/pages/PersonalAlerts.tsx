@@ -17,6 +17,7 @@ import {
   AlertCircle,
   CheckCircle2,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import {
   getPersonalAlerts,
   createPersonalAlert,
@@ -58,6 +59,11 @@ const SENIORITY_OPTIONS: { value: AlertSeniority; label: string }[] = [
 
 const PAGE_SIZE = 25;
 
+const fieldClassName =
+  "w-full min-h-[46px] rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#34443e] outline-none transition placeholder:text-[#aab4ae] focus:border-[#8bbca8] focus:ring-[3px] focus:ring-[#edf6f0]";
+
+const labelClassName = "text-sm font-medium text-[#52635b]";
+
 function errorMessage(error: unknown) {
   return error instanceof Error
     ? error.message
@@ -88,6 +94,7 @@ export default function PersonalAlerts() {
   const [submitting, setSubmitting] = useState(false);
   const [pageError, setPageError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [showCreateForm, setShowCreateForm] = useState(false);
 
   const [name, setName] = useState("");
   const [query, setQuery] = useState("");
@@ -178,6 +185,7 @@ export default function PersonalAlerts() {
       setFrequency("daily");
       setSelectedSources(SOURCES.map((source) => source.value));
       setSuccessMessage("Your personal alert has been created.");
+      setShowCreateForm(false);
     } catch (error) {
       setPageError(errorMessage(error));
     } finally {
@@ -288,14 +296,31 @@ export default function PersonalAlerts() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#202b2b] sm:text-3xl">
-          Your job searches, on autopilot
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500">
-          Create recurring searches for the roles you want. New matches appear
-          here and are also delivered to your email.
-        </p>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#202b2b] sm:text-3xl">
+            Your job searches, on autopilot
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500">
+            Create recurring searches for the roles you want. New matches appear
+            here and are also delivered to your email.
+          </p>
+        </div>
+
+        {!showCreateForm && (
+          <button
+            type="button"
+            onClick={() => {
+              setPageError("");
+              setSuccessMessage("");
+              setShowCreateForm(true);
+            }}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#167a67] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#126553]"
+          >
+            <Plus size={17} />
+            Create alert
+          </button>
+        )}
       </div>
 
       {(pageError || successMessage) && (
@@ -311,180 +336,204 @@ export default function PersonalAlerts() {
         </div>
       )}
 
-      <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
-        <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e8f3f0] text-[#167a67]">
-            <Plus size={21} />
-          </div>
-          <div>
-            <h2 className="font-semibold text-[#202b2b]">
-              Create a personal alert
-            </h2>
-            <p className="mt-0.5 text-xs text-gray-500">
-              Choose what jobs to search for and how often.
-            </p>
-          </div>
-        </div>
-
-        <form onSubmit={handleCreateAlert} className="space-y-5">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="space-y-1.5">
-              <span className="text-sm font-medium text-gray-700">
-                Alert name
-              </span>
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                minLength={2}
-                maxLength={100}
-                placeholder="e.g. Junior backend roles"
-                className="w-full rounded-xl border border-gray-200 px-3.5 py-3 text-sm outline-none transition focus:border-[#167a67] focus:ring-2 focus:ring-[#167a67]/10"
-              />
-            </label>
-
-            <label className="space-y-1.5">
-              <span className="text-sm font-medium text-gray-700">
-                Keywords or job title
-              </span>
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                required
-                minLength={2}
-                maxLength={100}
-                placeholder="e.g. Python developer"
-                className="w-full rounded-xl border border-gray-200 px-3.5 py-3 text-sm outline-none transition focus:border-[#167a67] focus:ring-2 focus:ring-[#167a67]/10"
-              />
-            </label>
-          </div>
-
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div className="space-y-4">
-              <TagInput
-                label="Locations"
-                value={locations}
-                onChange={setLocations}
-                maxItems={10}
-                placeholder="Add a city, country or remote"
-                hint="Add up to 10 locations. Leave blank for any location."
-              />
-
-              <TagInput
-                label="Job titles"
-                value={jobTitles}
-                onChange={setJobTitles}
-                maxItems={5}
-                placeholder="Add a job title or role"
-                hint="Add up to 5 job titles. You can enter custom titles."
-              />
+      {showCreateForm && (
+        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-6 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e8f3f0] text-[#167a67]">
+              <Plus size={21} />
             </div>
+            <div>
+              <h2 className="font-semibold text-[#202b2b]">
+                Create a personal alert
+              </h2>
+              <p className="mt-0.5 text-xs text-gray-500">
+                Choose what jobs to search for and how often.
+              </p>
+            </div>
+          </div>
 
-            <div className="space-y-4">
-              <label className="block space-y-1.5">
-                <span className="text-sm font-medium text-gray-700">
-                  Seniority level
-                </span>
-                <select
-                  value={seniority}
-                  onChange={(event) =>
-                    setSeniority(event.target.value as AlertSeniority)
-                  }
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-[#167a67] focus:ring-2 focus:ring-[#167a67]/10"
-                >
-                  {SENIORITY_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+          <form onSubmit={handleCreateAlert} className="space-y-6">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <label className="block space-y-2">
+                <span className={labelClassName}>Alert name</span>
+                <input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  placeholder="e.g. Junior backend roles"
+                  className={fieldClassName}
+                />
                 <span className="block text-xs text-gray-400">
-                  Choose the experience level you want. All levels is the
-                  default.
+                  Give this search a name you can easily recognise.
                 </span>
               </label>
 
-              <label className="block space-y-1.5">
-                <span className="flex items-center gap-1.5 text-sm font-medium text-gray-700">
-                  <Clock3 size={15} /> Frequency
+              <label className="block space-y-2">
+                <span className={labelClassName}>Main search query</span>
+                <input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  placeholder="e.g. software engineering"
+                  className={fieldClassName}
+                />
+                <span className="block text-xs text-gray-400">
+                  Enter the main keyword or phrase for this search.
                 </span>
-                <select
-                  value={frequency}
-                  onChange={(event) =>
-                    setFrequency(event.target.value as AlertFrequency)
-                  }
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-[#167a67] focus:ring-2 focus:ring-[#167a67]/10"
-                >
-                  <option value="daily">Daily</option>
-                  <option value="weekly">Weekly</option>
-                </select>
               </label>
             </div>
-          </div>
 
-          <div className="grid gap-5 sm:grid-cols-2">
-            <TagInput
-              label="Include keywords"
-              value={includeKeywords}
-              onChange={setIncludeKeywords}
-              maxItems={20}
-              placeholder="e.g. Python, Django, PostgreSQL"
-              hint="Add up to 20. A job must match at least one included keyword. Leave blank for no include restriction."
-            />
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="space-y-5">
+                <TagInput
+                  label="Locations"
+                  value={locations}
+                  onChange={setLocations}
+                  maxItems={10}
+                  placeholder="Add a city, country or remote"
+                  hint="Add up to 10 locations. Leave blank for any location."
+                />
 
-            <TagInput
-              label="Exclude keywords"
-              value={excludeKeywords}
-              onChange={setExcludeKeywords}
-              maxItems={20}
-              placeholder="e.g. unpaid, volunteer, internship"
-              hint="Add up to 20. Jobs containing any excluded keyword will be removed."
-            />
-          </div>
+                <TagInput
+                  label="Specific job titles"
+                  value={jobTitles}
+                  onChange={setJobTitles}
+                  maxItems={5}
+                  placeholder="e.g. Backend Engineer"
+                  hint="Add up to 5 titles, such as Backend Engineer or Python Developer. Custom titles are supported."
+                />
+              </div>
 
-          <div>
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-sm font-medium text-gray-700">
-                Job sources
-              </span>
-              <span className="text-xs text-gray-400">
-                {selectedSources.length} selected
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-gray-100 bg-gray-50/70 p-4 sm:grid-cols-3">
-              {SOURCES.map((source) => (
-                <label
-                  key={source.value}
-                  className="flex cursor-pointer items-center gap-2 text-sm text-gray-600"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedSources.includes(source.value)}
-                    onChange={() => toggleSource(source.value)}
-                    className="h-4 w-4 rounded border-gray-300 accent-[#167a67]"
-                  />
-                  {source.label}
+              <div className="space-y-5">
+                <label className="block space-y-2">
+                  <span className={labelClassName}>Seniority level</span>
+                  <select
+                    value={seniority}
+                    onChange={(event) =>
+                      setSeniority(event.target.value as AlertSeniority)
+                    }
+                    className={fieldClassName}
+                  >
+                    {SENIORITY_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="block text-xs text-gray-400">
+                    Choose the experience level you want. All levels is the
+                    default.
+                  </span>
                 </label>
-              ))}
-            </div>
-          </div>
 
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={submitting || selectedSources.length === 0}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#167a67] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#126553] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {submitting ? (
-                <LoaderCircle size={17} className="animate-spin" />
-              ) : (
-                <Plus size={17} />
-              )}
-              {submitting ? "Creating alert..." : "Create alert"}
-            </button>
-          </div>
-        </form>
-      </section>
+                <label className="block space-y-2">
+                  <span className={`${labelClassName} flex items-center gap-1.5`}>
+                    <Clock3 size={15} /> Frequency
+                  </span>
+                  <select
+                    value={frequency}
+                    onChange={(event) =>
+                      setFrequency(event.target.value as AlertFrequency)
+                    }
+                    className={fieldClassName}
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-2">
+              <TagInput
+                label="Include keywords"
+                value={includeKeywords}
+                onChange={setIncludeKeywords}
+                maxItems={20}
+                placeholder="e.g. Python, Django, PostgreSQL"
+                hint="Add up to 20. A job must match at least one included keyword. Leave blank for no include restriction."
+              />
+
+              <TagInput
+                label="Exclude keywords"
+                value={excludeKeywords}
+                onChange={setExcludeKeywords}
+                maxItems={20}
+                placeholder="e.g. unpaid, volunteer, internship"
+                hint="Add up to 20. Jobs containing any excluded keyword will be removed."
+              />
+            </div>
+
+            <div>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <span className={labelClassName}>Job sources</span>
+                <span className="text-xs text-gray-400">
+                  {selectedSources.length} selected
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-3 rounded-xl border border-gray-200 bg-gray-50/70 p-4 sm:grid-cols-3">
+                {SOURCES.map((source) => (
+                  <label
+                    key={source.value}
+                    className="flex cursor-pointer items-center gap-2 text-sm text-gray-600"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedSources.includes(source.value)}
+                      onChange={() => toggleSource(source.value)}
+                      className="h-4 w-4 rounded border-gray-300 accent-[#167a67]"
+                    />
+                    {source.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col-reverse gap-3 border-t border-gray-100 pt-5 sm:flex-row sm:justify-between sm:items-center">
+              <p className="text-xs text-gray-400">
+                Manage your scheduled job searches on the{" "}
+                <Link
+                  to="/scheduled"
+                  className="font-medium text-[#167a67] hover:underline"
+                >
+                  Job Alerts page
+                </Link>
+                .
+              </p>
+
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCreateForm(false);
+                    setPageError("");
+                  }}
+                  disabled={submitting}
+                  className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting || selectedSources.length === 0}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#167a67] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#126553] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {submitting ? (
+                    <LoaderCircle size={17} className="animate-spin" />
+                  ) : (
+                    <Plus size={17} />
+                  )}
+                  {submitting ? "Creating alert..." : "Create alert"}
+                </button>
+              </div>
+            </div>
+          </form>
+        </section>
+      )}
 
       <section className="space-y-4">
         <div className="flex items-center justify-between">
@@ -520,8 +569,20 @@ export default function PersonalAlerts() {
               No personal alerts yet
             </h3>
             <p className="mt-1 text-sm text-gray-500">
-              Create your first alert above to start tracking matching jobs.
+              Create your first alert to start tracking matching jobs.
             </p>
+            <button
+              type="button"
+              onClick={() => {
+                setPageError("");
+                setSuccessMessage("");
+                setShowCreateForm(true);
+              }}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#167a67] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#126553]"
+            >
+              <Plus size={16} />
+              Create your first alert
+            </button>
           </div>
         ) : (
           <div className="space-y-4">

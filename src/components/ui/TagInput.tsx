@@ -30,9 +30,10 @@ export default function TagInput({
     if (!search) return []
 
     return suggestions
-      .filter(item =>
-        item.toLowerCase().includes(search) &&
-        !value.some(tag => tag.toLowerCase() === item.toLowerCase()),
+      .filter(
+        item =>
+          item.toLowerCase().includes(search) &&
+          !value.some(tag => tag.toLowerCase() === item.toLowerCase()),
       )
       .slice(0, 6)
   }, [input, suggestions, value])
@@ -69,28 +70,33 @@ export default function TagInput({
   return (
     <div className="min-w-0 space-y-2">
       <div className="flex items-center justify-between gap-3">
-        <label className="text-[9px] font-bold tracking-[1px] text-[#7d8c85]">
+        <label className="text-xs font-medium text-[#52635b]">
           {label}
         </label>
 
-        <span className="text-[10px] text-[#87938d]">
+        <span className="text-xs text-[#87938d]">
           {value.length}/{maxItems}
         </span>
       </div>
 
       <div
-        className="relative rounded-[7px] border border-[#e2e8e3] bg-white px-3 py-2.5 transition focus-within:border-[#8bbca8] focus-within:ring-[3px] focus-within:ring-[#edf6f0]"
+        className={[
+          'relative min-h-[46px] rounded-xl border bg-white px-3.5 py-2.5 transition',
+          focused
+            ? 'border-[#8bbca8] ring-[3px] ring-[#edf6f0]'
+            : 'border-gray-200',
+        ].join(' ')}
         onBlur={event => {
           if (!event.currentTarget.contains(event.relatedTarget)) {
             setFocused(false)
           }
         }}
       >
-        <div className="flex min-h-[24px] flex-wrap items-center gap-2">
+        <div className="flex min-h-[22px] flex-wrap items-center gap-2">
           {value.map(tag => (
             <span
               key={tag}
-              className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-[#edf5f0] px-2 py-1.5 text-[11px] font-medium text-[#377e68]"
+              className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-[#edf5f0] px-2.5 py-1.5 text-xs font-medium text-[#377e68]"
             >
               <span className="break-all">{tag}</span>
 
@@ -100,7 +106,7 @@ export default function TagInput({
                 aria-label={`Remove ${tag}`}
                 className="shrink-0 text-[#6d9182] transition hover:text-red-600"
               >
-                <X size={13} />
+                <X size={14} />
               </button>
             </span>
           ))}
@@ -112,16 +118,16 @@ export default function TagInput({
             onKeyDown={handleKeyDown}
             disabled={atLimit}
             placeholder={atLimit ? 'Selection limit reached' : placeholder}
-            className="min-w-[130px] flex-1 bg-transparent py-1 text-[11px] text-[#34443e] outline-none placeholder:text-[#aab4ae] disabled:cursor-not-allowed"
+            className="min-w-[130px] flex-1 bg-transparent py-1 text-sm text-[#34443e] outline-none placeholder:text-[#aab4ae] disabled:cursor-not-allowed"
           />
 
           {input.trim() && !atLimit && (
             <button
               type="button"
               onClick={() => addTag(input)}
-              className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#167a67] px-2.5 py-1.5 text-[10px] font-semibold text-white transition hover:bg-[#105f51]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#167a67] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#105f51]"
             >
-              <Plus size={12} />
+              <Plus size={13} />
               Add
             </button>
           )}
@@ -135,7 +141,7 @@ export default function TagInput({
                 type="button"
                 onMouseDown={event => event.preventDefault()}
                 onClick={() => addTag(option)}
-                className="block w-full rounded-md px-3 py-2 text-left text-[11px] text-[#52635b] transition hover:bg-[#edf5f0] hover:text-[#167a67]"
+                className="block w-full rounded-md px-3 py-2.5 text-left text-sm text-[#52635b] transition hover:bg-[#edf5f0] hover:text-[#167a67]"
               >
                 {option}
               </button>
@@ -144,7 +150,7 @@ export default function TagInput({
         )}
       </div>
 
-      <p className="text-[10px] leading-relaxed text-[#87938d]">
+      <p className="text-xs leading-relaxed text-[#87938d]">
         {hint || `Add up to ${maxItems} entries. Press Enter to add a tag.`}
       </p>
     </div>

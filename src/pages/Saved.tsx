@@ -81,15 +81,15 @@ export default function Saved() {
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-5 min-[761px]:flex-row min-[761px]:items-center min-[761px]:justify-between">
         <div className="min-w-0">
-          <div className="mb-2 text-xs font-semibold tracking-[0.16em] text-blue-600">
+          <div className="mb-2 text-xs font-semibold tracking-[0.16em] text-[#167a67]">
             YOUR SHORTLIST
           </div>
 
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#20332e] sm:text-3xl">
             Saved for later.
           </h1>
 
-          <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">
+          <p className="mt-2 max-w-xl text-sm leading-6 text-[#7d8986]">
             Keep promising roles together, with a copy of each job description.
           </p>
         </div>
@@ -99,7 +99,7 @@ export default function Saved() {
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-[46px] items-center justify-center gap-2 rounded-xl border border-[#e2e9e4] bg-white px-4 text-sm font-medium text-[#53635c] transition-colors hover:bg-[#f7faf8] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
             Refresh
@@ -108,7 +108,7 @@ export default function Saved() {
           <button
             type="button"
             onClick={() => setShowAdd(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+            className="inline-flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#167a67] px-4 text-sm font-medium text-white transition-colors hover:bg-[#105f51]"
           >
             <Plus size={16} />
             Add a job
@@ -117,17 +117,17 @@ export default function Saved() {
       </header>
 
       <section className="flex flex-col gap-5">
-        <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-[#e7ebe7] pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="text-xs font-semibold tracking-[0.14em] text-slate-500">
+            <span className="text-xs font-semibold tracking-[0.14em] text-[#7d8986]">
               BOOKMARKED ROLES
             </span>
-            <h2 className="mt-1 text-lg font-semibold text-slate-900">
+            <h2 className="mt-1 text-lg font-semibold text-[#20332e]">
               Your shortlist
             </h2>
           </div>
 
-          <span className="w-fit rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+          <span className="w-fit rounded-full bg-[#edf5f0] px-3 py-1 text-xs font-medium text-[#536b5e]">
             {jobs.length} saved
           </span>
         </div>
@@ -135,16 +135,16 @@ export default function Saved() {
         {error && (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            className="rounded-xl border border-[#f1d5d0] bg-[#fff8f6] px-4 py-3 text-sm text-[#a34e42]"
           >
             {error}
           </div>
         )}
 
         {loading ? (
-          <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white">
-            <div className="size-6 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
-            <strong className="text-sm font-medium text-slate-600">
+          <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl border border-[#e7ebe7] bg-white">
+            <div className="size-6 animate-spin rounded-full border-2 border-[#dcefe5] border-t-[#167a67]" />
+            <strong className="text-sm font-medium text-[#7d8986]">
               Loading your shortlist
             </strong>
           </div>
@@ -159,8 +159,8 @@ export default function Saved() {
         )}
       </section>
 
-      <div className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-5 text-slate-500">
-        <Bookmark size={15} className="mt-0.5 shrink-0 text-slate-400" />
+      <div className="flex items-start gap-2.5 rounded-xl border border-[#e7ebe7] bg-[#f8faf8] px-4 py-3 text-sm leading-5 text-[#7d8986]">
+        <Bookmark size={15} className="mt-0.5 shrink-0 text-[#98a49e]" />
         <p>
           Your saved job snapshots are stored in your database, not just in this
           browser.
@@ -176,7 +176,7 @@ export default function Saved() {
 
       {pendingDelete && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#182c2b]/50 p-4"
           onMouseDown={event => {
             if (event.target === event.currentTarget && !deleting) {
               setPendingDelete(null)
@@ -187,10 +187,10 @@ export default function Saved() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-saved-job-title"
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
+            className="w-full max-w-md rounded-2xl border border-[#e7ebe7] bg-white p-6 shadow-xl"
           >
             <div className="mb-4 flex items-start justify-between gap-4">
-              <div className="flex size-11 items-center justify-center rounded-xl bg-red-50 text-red-600">
+              <div className="flex size-11 items-center justify-center rounded-xl bg-[#fff1ef] text-[#b65b4e]">
                 <Trash2 size={20} />
               </div>
 
@@ -199,7 +199,7 @@ export default function Saved() {
                 onClick={() => setPendingDelete(null)}
                 disabled={deleting}
                 aria-label="Close confirmation"
-                className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+                className="rounded-lg p-2 text-[#98a49e] transition-colors hover:bg-[#f2f5f2] hover:text-[#53635c] disabled:opacity-50"
               >
                 <X size={18} />
               </button>
@@ -207,14 +207,14 @@ export default function Saved() {
 
             <h2
               id="delete-saved-job-title"
-              className="text-lg font-semibold text-slate-900"
+              className="text-lg font-semibold text-[#20332e]"
             >
               Remove saved job?
             </h2>
 
-            <p className="mt-2 text-sm leading-6 text-slate-600">
+            <p className="mt-2 text-sm leading-6 text-[#7d8986]">
               Are you sure you want to remove{' '}
-              <strong className="font-semibold text-slate-800">
+              <strong className="font-semibold text-[#20332e]">
                 {pendingDelete.title}
               </strong>{' '}
               from your saved jobs? This saved snapshot will be deleted.
@@ -225,7 +225,7 @@ export default function Saved() {
                 type="button"
                 onClick={() => setPendingDelete(null)}
                 disabled={deleting}
-                className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="h-[46px] rounded-xl border border-[#e2e9e4] bg-white px-4 text-sm font-medium text-[#53635c] transition-colors hover:bg-[#f7faf8] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -234,7 +234,7 @@ export default function Saved() {
                 type="button"
                 onClick={() => void confirmRemove()}
                 disabled={deleting}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#b65b4e] px-4 text-sm font-medium text-white transition-colors hover:bg-[#98483e] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {deleting ? 'Removing…' : 'Remove job'}
               </button>

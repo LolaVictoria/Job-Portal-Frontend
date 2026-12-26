@@ -40,7 +40,6 @@ const allowedTags = new Set([
 function decodeHtml(value: string) {
   let decoded = value
 
-  // Some job sources store HTML that has been escaped more than once.
   for (let i = 0; i < 3; i += 1) {
     const textarea = document.createElement('textarea')
     textarea.innerHTML = decoded
@@ -82,7 +81,6 @@ function renderHtmlNode(node: Node, key: string): ReactNode {
   const element = node as Element
   const tag = element.tagName.toLowerCase()
 
-  // Do not render scripts, styles, embedded content, or other unsupported elements.
   if (
     ['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math'].includes(tag)
   ) {
@@ -98,19 +96,19 @@ function renderHtmlNode(node: Node, key: string): ReactNode {
   }
 
   const classNames: Record<string, string> = {
-    p: 'mb-4 text-sm leading-7 text-slate-600 last:mb-0',
-    ul: 'mb-4 list-disc space-y-2 pl-6 text-sm leading-7 text-slate-600',
-    ol: 'mb-4 list-decimal space-y-2 pl-6 text-sm leading-7 text-slate-600',
+    p: 'mb-4 text-sm leading-7 text-[#53635c] last:mb-0',
+    ul: 'mb-4 list-disc space-y-2 pl-6 text-sm leading-7 text-[#53635c]',
+    ol: 'mb-4 list-decimal space-y-2 pl-6 text-sm leading-7 text-[#53635c]',
     li: 'pl-1',
-    h1: 'mb-3 mt-6 text-xl font-semibold text-slate-900 first:mt-0',
-    h2: 'mb-3 mt-6 text-lg font-semibold text-slate-900 first:mt-0',
-    h3: 'mb-3 mt-5 text-base font-semibold text-slate-900 first:mt-0',
-    h4: 'mb-2 mt-4 text-sm font-semibold text-slate-900',
-    h5: 'mb-2 mt-4 text-sm font-semibold text-slate-900',
-    h6: 'mb-2 mt-4 text-sm font-semibold text-slate-900',
+    h1: 'mb-3 mt-6 text-xl font-semibold text-[#20332e] first:mt-0',
+    h2: 'mb-3 mt-6 text-lg font-semibold text-[#20332e] first:mt-0',
+    h3: 'mb-3 mt-5 text-base font-semibold text-[#20332e] first:mt-0',
+    h4: 'mb-2 mt-4 text-sm font-semibold text-[#20332e]',
+    h5: 'mb-2 mt-4 text-sm font-semibold text-[#20332e]',
+    h6: 'mb-2 mt-4 text-sm font-semibold text-[#20332e]',
     blockquote:
-      'my-4 border-l-2 border-slate-300 pl-4 text-sm italic leading-7 text-slate-600',
-    a: 'text-blue-600 underline underline-offset-2 hover:text-blue-700',
+      'my-4 border-l-2 border-[#cbd9cf] pl-4 text-sm italic leading-7 text-[#697a72]',
+    a: 'text-[#167a67] underline underline-offset-2 hover:text-[#105f51]',
   }
 
   if (tag === 'br') {
@@ -172,14 +170,23 @@ function DetailSection({
   if (!value?.trim()) return null
 
   return (
-    <section className="border-b border-slate-200 py-6 last:border-b-0">
-      <h3 className="mb-3 text-sm font-semibold text-slate-900">
+    <section className="border-b border-[#e7ebe7] py-6 last:border-b-0">
+      <h3 className="mb-3 text-sm font-semibold text-[#20332e]">
         {title}
       </h3>
 
       <FormattedContent value={value} />
     </section>
   )
+}
+
+function companyInitials(company: string) {
+  return company
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(part => part[0])
+    .join('')
+    .toUpperCase()
 }
 
 export default function SavedJobDetail() {
@@ -228,8 +235,8 @@ export default function SavedJobDetail() {
   if (loading) {
     return (
       <div className="flex min-h-64 flex-col items-center justify-center gap-3">
-        <div className="size-6 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
-        <strong className="text-sm font-medium text-slate-600">
+        <div className="size-6 animate-spin rounded-full border-2 border-[#dcefe5] border-t-[#167a67]" />
+        <strong className="text-sm font-medium text-[#7d8986]">
           Loading saved job snapshot
         </strong>
       </div>
@@ -240,7 +247,7 @@ export default function SavedJobDetail() {
     return (
       <div className="flex flex-col gap-5">
         <Link
-          className="inline-flex w-fit items-center gap-2 text-sm font-medium text-slate-500 transition-colors hover:text-blue-600"
+          className="inline-flex w-fit items-center gap-2 text-sm font-medium text-[#7d8986] transition-colors hover:text-[#167a67]"
           to="/saved"
         >
           <ArrowLeft size={15} />
@@ -249,7 +256,7 @@ export default function SavedJobDetail() {
 
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="rounded-xl border border-[#f1d5d0] bg-[#fff8f6] px-4 py-3 text-sm text-[#a34e42]"
         >
           {error || 'Saved job not found.'}
         </div>
@@ -257,7 +264,10 @@ export default function SavedJobDetail() {
     )
   }
 
-  const applicationUrl = job.application_url || job.original_url || job.url
+  const applicationUrl = safeHref(
+    job.application_url || job.original_url || job.url || null
+  )
+  const originalUrl = safeHref(job.original_url || null)
   const missing = Array.isArray(job.missing_fields) ? job.missing_fields : []
   const savedDate = job.saved_at
     ? new Date(job.saved_at).toLocaleString()
@@ -266,38 +276,33 @@ export default function SavedJobDetail() {
   return (
     <div className="flex flex-col gap-6">
       <Link
-        className="inline-flex w-fit items-center gap-2 text-sm font-medium text-slate-500 transition-colors hover:text-blue-600"
+        className="inline-flex w-fit items-center gap-2 text-sm font-medium text-[#7d8986] transition-colors hover:text-[#167a67]"
         to="/saved"
       >
         <ArrowLeft size={15} />
         Back to saved jobs
       </Link>
 
-      <header className="flex flex-col gap-5 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+      <header className="flex flex-col gap-5 rounded-xl border border-[#e7ebe7] bg-white p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 items-start gap-4">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-sm font-semibold text-blue-700 sm:size-14 sm:text-base">
-            {job.company
-              .split(/\s+/)
-              .slice(0, 2)
-              .map(part => part[0])
-              .join('')
-              .toUpperCase()}
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#edf5f0] text-sm font-semibold text-[#34745d] sm:size-14 sm:text-base">
+            {companyInitials(job.company || 'J')}
           </div>
 
           <div className="min-w-0">
-            <div className="mb-2 text-xs font-semibold tracking-[0.14em] text-blue-600">
+            <div className="mb-2 text-xs font-semibold tracking-[0.14em] text-[#167a67]">
               SAVED JOB SNAPSHOT
             </div>
 
-            <h1 className="break-words text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+            <h1 className="break-words text-xl font-semibold tracking-tight text-[#20332e] sm:text-2xl">
               {job.title}
             </h1>
 
-            <p className="mt-1 text-sm font-medium text-slate-600">
+            <p className="mt-1 text-sm font-medium text-[#697a72]">
               {job.company}
             </p>
 
-            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-500">
+            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#7d8986]">
               {job.location && (
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin size={14} />
@@ -324,7 +329,7 @@ export default function SavedJobDetail() {
 
         {applicationUrl && (
           <a
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+            className="inline-flex h-[46px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#167a67] px-4 text-sm font-medium text-white transition-colors hover:bg-[#105f51]"
             href={applicationUrl}
             target="_blank"
             rel="noopener noreferrer"
@@ -336,15 +341,15 @@ export default function SavedJobDetail() {
       </header>
 
       {job.snapshot_complete === false && (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
-          <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-600" />
+        <div className="flex items-start gap-3 rounded-xl border border-[#f0dfb9] bg-[#fff9eb] p-4 text-[#806332]">
+          <AlertTriangle size={18} className="mt-0.5 shrink-0 text-[#b18a45]" />
 
           <div className="min-w-0">
             <strong className="text-sm font-semibold">
               This snapshot is incomplete.
             </strong>
 
-            <p className="mt-1 text-sm leading-6 text-amber-800">
+            <p className="mt-1 text-sm leading-6 text-[#98733b]">
               {missing.length
                 ? `Missing details: ${missing.join(', ')}.`
                 : 'Some job details were not available when this job was saved.'}{' '}
@@ -355,7 +360,7 @@ export default function SavedJobDetail() {
       )}
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <main className="min-w-0 rounded-xl border border-slate-200 bg-white px-5 sm:px-6">
+        <main className="min-w-0 rounded-xl border border-[#e7ebe7] bg-white px-5 sm:px-6">
           <DetailSection
             title="Full job description"
             value={job.description}
@@ -388,15 +393,15 @@ export default function SavedJobDetail() {
 
           {!job.description && (
             <div className="flex flex-col items-center justify-center gap-3 py-14 text-center">
-              <div className="flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+              <div className="flex size-12 items-center justify-center rounded-full bg-[#edf5f0] text-[#98a49e]">
                 <FileText size={22} />
               </div>
 
-              <h3 className="text-sm font-semibold text-slate-800">
+              <h3 className="text-sm font-semibold text-[#20332e]">
                 No description was captured
               </h3>
 
-              <p className="max-w-sm text-sm leading-6 text-slate-500">
+              <p className="max-w-sm text-sm leading-6 text-[#7d8986]">
                 The original posting may no longer be available, or the source
                 did not expose its description.
               </p>
@@ -405,54 +410,54 @@ export default function SavedJobDetail() {
         </main>
 
         <aside className="flex flex-col gap-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <h3 className="mb-4 text-sm font-semibold text-slate-900">
+          <div className="rounded-xl border border-[#e7ebe7] bg-white p-5">
+            <h3 className="mb-4 text-sm font-semibold text-[#20332e]">
               Job details
             </h3>
 
             <div className="flex flex-col gap-4">
               <div>
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-[#7d8986]">
                   Work arrangement
                 </span>
-                <strong className="mt-1 block break-words text-sm font-medium text-slate-800">
+                <strong className="mt-1 block break-words text-sm font-medium text-[#53635c]">
                   {job.work_arrangement || 'Not specified'}
                 </strong>
               </div>
 
               <div>
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-[#7d8986]">
                   Employment type
                 </span>
-                <strong className="mt-1 block break-words text-sm font-medium text-slate-800">
+                <strong className="mt-1 block break-words text-sm font-medium text-[#53635c]">
                   {job.employment_type || 'Not specified'}
                 </strong>
               </div>
 
               <div>
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-[#7d8986]">
                   Salary
                 </span>
-                <strong className="mt-1 block break-words text-sm font-medium text-slate-800">
+                <strong className="mt-1 block break-words text-sm font-medium text-[#53635c]">
                   {job.salary || 'Not listed'}
                 </strong>
               </div>
 
               <div>
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-[#7d8986]">
                   Source
                 </span>
-                <strong className="mt-1 block break-words text-sm font-medium text-slate-800">
+                <strong className="mt-1 block break-words text-sm font-medium text-[#53635c]">
                   {job.source || 'Manual'}
                 </strong>
               </div>
             </div>
           </div>
 
-          {job.original_url && (
+          {originalUrl && (
             <a
-              className="inline-flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-600 transition-colors hover:border-blue-200 hover:text-blue-600"
-              href={job.original_url}
+              className="inline-flex items-center justify-between gap-3 rounded-xl border border-[#e7ebe7] bg-white px-4 py-3 text-sm font-medium text-[#53635c] transition-colors hover:border-[#b9d5c5] hover:text-[#167a67]"
+              href={originalUrl}
               target="_blank"
               rel="noopener noreferrer"
             >

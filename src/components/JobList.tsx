@@ -21,16 +21,16 @@ export default function JobList({
 }: Props) {
   if (!jobs.length) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center dark:border-slate-700 dark:bg-slate-900">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-2xl text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#dce5df] bg-white px-6 py-14 text-center">
+        <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-[#edf5f0] text-2xl text-[#7d8986]">
           ⌕
         </div>
 
-        <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+        <h3 className="text-base font-semibold text-[#20332e]">
           {emptyTitle}
         </h3>
 
-        <p className="mt-2 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">
+        <p className="mt-2 max-w-sm text-sm leading-6 text-[#7d8986]">
           {emptyText}
         </p>
       </div>
